@@ -56,6 +56,9 @@ function HomePage() {
   const [exportFormat, setExportFormat] = useState<'png' | 'pdf' | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** 移动端：当前展开的面板，null 表示收起 */
+  const [mobilePanel, setMobilePanel] = useState<'params' | 'colors' | null>(null);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -70,7 +73,7 @@ function HomePage() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setShowShortcuts(false); return; }
+      if (e.key === 'Escape') { setShowShortcuts(false); setMobilePanel(null); return; }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         if (!uploadedImage) { showToast('请先上传图片'); return; }
@@ -94,7 +97,6 @@ function HomePage() {
     return () => window.removeEventListener('generate-pattern', handler);
   }, [generatePattern, uploadedImage, showToast]);
 
-  // 导出确认回调
   const handleExportConfirm = useCallback((opts: ExportOptions) => {
     if (!pixelColors) return;
     if (opts.format === 'png') {
@@ -111,26 +113,45 @@ function HomePage() {
   const brandInfo = BRANDS.find((b) => b.id === selectedBrand);
   const hasResult = !!pixelColors;
 
+  const toggleMobilePanel = (panel: 'params' | 'colors') => {
+    setMobilePanel(mobilePanel === panel ? null : panel);
+  };
+
   return (
     <div className="h-full flex flex-col bg-[#f8f6f3]">
-      <header className="bg-white border-b border-[#e8e3dc] px-5 py-3 flex items-center gap-3 select-none">
+      {/* ===== 顶部导航栏 ===== */}
+      <header className="bg-white border-b border-[#e8e3dc] px-3 sm:px-5 py-2 sm:py-3 flex items-center gap-2 sm:gap-3 select-none">
         <BeadIcon />
-        <h1 className="text-[15px] font-bold text-gray-800 tracking-tight">拼豆图纸生成器</h1>
-        <div className="h-4 w-px bg-gray-200" />
+        <h1 className="text-[13px] sm:text-[15px] font-bold text-gray-800 tracking-tight">拼豆图纸生成器</h1>
+        <div className="h-4 w-px bg-gray-200 hidden sm:block" />
         <span className="text-[11px] text-gray-400 hidden sm:inline">Image to Fuse Beads Pattern</span>
-        <div className="ml-auto flex items-center gap-3">
-          <label className="flex items-center gap-1.5 cursor-pointer">
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          {/* 桌面端：实时预览 */}
+          <label className="hidden sm:flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" checked={autoPreview}
               onChange={(e) => setAutoPreview(e.target.checked)}
               className="w-3.5 h-3.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
             <span className="text-[11px] text-gray-500">实时预览</span>
           </label>
+          {/* 移动端：面板切换按钮 */}
+          <div className="flex sm:hidden items-center gap-1">
+            <button onClick={() => toggleMobilePanel('params')}
+              className={`px-2.5 py-1.5 text-[11px] rounded-lg font-medium transition-colors ${
+                mobilePanel === 'params' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
+              }`}
+            >参数</button>
+            <button onClick={() => toggleMobilePanel('colors')}
+              className={`px-2.5 py-1.5 text-[11px] rounded-lg font-medium transition-colors ${
+                mobilePanel === 'colors' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
+              }`}
+            >统计</button>
+          </div>
           <button onClick={() => setShowShortcuts(true)} className="text-[11px] text-gray-400 hover:text-gray-600">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </button>
-          <Link to="/colors" className="text-[11px] text-indigo-600 hover:text-indigo-800 underline">色卡浏览</Link>
+          <Link to="/colors" className="text-[11px] text-indigo-600 hover:text-indigo-800 underline whitespace-nowrap">色卡浏览</Link>
         </div>
       </header>
 
@@ -141,7 +162,6 @@ function HomePage() {
       )}
       {showShortcuts && <ShortcutHint onClose={() => setShowShortcuts(false)} />}
 
-      {/* 导出选项弹窗 */}
       {exportFormat && (
         <ExportDialog
           defaultFormat={exportFormat}
@@ -150,22 +170,39 @@ function HomePage() {
         />
       )}
 
+      {/* ===== 主内容区 ===== */}
       <div className="flex-1 flex gap-3 p-3 overflow-hidden min-h-0">
-        <div className="w-64 flex-shrink-0 space-y-3 overflow-y-auto">
+        {/* 左侧面板：桌面端始终显示，移动端作为抽屉 */}
+        <div className={`
+          w-64 flex-shrink-0 space-y-3 overflow-y-auto
+          max-md:fixed max-md:left-3 max-md:top-20 max-md:bottom-20 max-md:z-30
+          max-md:w-[calc(100%-1.5rem)] max-md:transition-transform max-md:duration-300
+          ${mobilePanel === 'params' ? 'max-md:translate-x-0' : 'max-md:-translate-x-[calc(100%+2rem)]'}
+          max-md:bg-[#f8f6f3] max-md:rounded-xl max-md:shadow-xl max-md:border max-md:border-[#e8e3dc]
+          max-md:p-3
+          hidden md:block
+        `}>
+          {/* 移动端遮罩 */}
+          {mobilePanel === 'params' && (
+            <div className="md:hidden fixed inset-0 -z-10" onClick={() => setMobilePanel(null)} />
+          )}
           <div className="bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[#f0ece6]">
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#f0ece6]">
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">图片</h2>
+              <button className="md:hidden text-xs text-gray-400" onClick={() => setMobilePanel(null)}>✕</button>
             </div>
             <div className="p-3"><ImageUploader /></div>
           </div>
           <div className="bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[#f0ece6]">
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#f0ece6]">
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">参数</h2>
+              <button className="md:hidden text-xs text-gray-400" onClick={() => setMobilePanel(null)}>✕</button>
             </div>
             <div className="p-3"><ParameterPanel /></div>
           </div>
         </div>
 
+        {/* 中间：预览区域 */}
         <div className="flex-1 bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden flex flex-col min-w-0">
           <div className="px-4 py-2.5 border-b border-[#f0ece6] flex items-center gap-2">
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">图纸预览</h2>
@@ -173,25 +210,48 @@ function HomePage() {
               <span className="text-[10px] text-gray-400 ml-auto">{params.width}×{params.height} · {params.width * params.height}颗</span>
             )}
           </div>
-          <div className="flex-1 p-3 min-h-0"><PatternPreview /></div>
+          <div className="flex-1 p-2 sm:p-3 min-h-0"><PatternPreview /></div>
         </div>
 
-        <div className="w-56 flex-shrink-0 bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden flex flex-col">
-          <div className="px-4 py-2.5 border-b border-[#f0ece6]">
+        {/* 右侧面板：颜色统计 */}
+        <div className={`
+          w-56 flex-shrink-0 bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden flex flex-col
+          max-md:fixed max-md:right-3 max-md:top-20 max-md:bottom-20 max-md:z-30
+          max-md:w-[calc(100%-1.5rem)] max-md:transition-transform max-md:duration-300
+          ${mobilePanel === 'colors' ? 'max-md:translate-x-0' : 'max-md:translate-x-[calc(100%+2rem)]'}
+          max-md:bg-[#f8f6f3] max-md:rounded-xl max-md:shadow-xl max-md:border max-md:border-[#e8e3dc]
+          max-md:p-3
+          hidden md:flex
+        `}>
+          {/* 移动端遮罩 */}
+          {mobilePanel === 'colors' && (
+            <div className="md:hidden fixed inset-0 -z-10" onClick={() => setMobilePanel(null)} />
+          )}
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#f0ece6]">
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">颜色统计</h2>
+            <button className="md:hidden text-xs text-gray-400" onClick={() => setMobilePanel(null)}>✕</button>
           </div>
           <div className="flex-1 p-3 min-h-0"><ColorStats /></div>
         </div>
       </div>
 
-      <footer className="bg-white border-t border-[#e8e3dc] px-4 py-2 flex items-center gap-2">
-        <span className="text-[11px] text-gray-400 mr-auto">{brandInfo?.name || selectedBrand} · {brandInfo?.colorCount || 0}色</span>
-        <button disabled={!hasResult || isGenerating} onClick={() => setExportFormat('png')}
-          className="px-3 py-1.5 text-[11px] border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">PNG</button>
-        <button disabled={!hasResult || isGenerating} onClick={() => setExportFormat('pdf')}
-          className="px-3 py-1.5 text-[11px] border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">PDF</button>
-        <button disabled={!hasResult || isGenerating} onClick={() => { if (!pixelColors) return; exportCsv(pixelColors); showToast('CSV 已导出'); }}
-          className="px-3 py-1.5 text-[11px] border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">CSV</button>
+      {/* ===== 底部操作栏 ===== */}
+      <footer className="bg-white border-t border-[#e8e3dc] px-3 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-2">
+        <span className="text-[11px] text-gray-400 mr-auto truncate max-sm:text-[10px]">
+          {brandInfo?.name || selectedBrand} · {brandInfo?.colorCount || 0}色
+        </span>
+        <button disabled={!hasResult || isGenerating}
+          onClick={() => setExportFormat('png')}
+          className="px-2.5 sm:px-3 py-1.5 text-[11px] border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >PNG</button>
+        <button disabled={!hasResult || isGenerating}
+          onClick={() => setExportFormat('pdf')}
+          className="px-2.5 sm:px-3 py-1.5 text-[11px] border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >PDF</button>
+        <button disabled={!hasResult || isGenerating}
+          onClick={() => { if (!pixelColors) return; exportCsv(pixelColors); showToast('CSV 已导出'); }}
+          className="px-2.5 sm:px-3 py-1.5 text-[11px] border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >CSV</button>
       </footer>
     </div>
   );
@@ -206,7 +266,7 @@ function ColorDetail({ color, onClose }: { color: any; onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl w-72 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-xl shadow-2xl w-72 overflow-hidden mx-3" onClick={(e) => e.stopPropagation()}>
         <div className="h-40 flex items-center justify-center" style={{ backgroundColor: color.hex }}>
           <span className={`text-lg font-bold font-mono ${isLight ? 'text-gray-800' : 'text-white'}`}>{color.code}</span>
         </div>
@@ -268,54 +328,62 @@ function ColorChartPage() {
 
   return (
     <div className="h-full flex flex-col bg-[#f8f6f3]">
-      <header className="bg-white border-b border-[#e8e3dc] px-5 py-3 flex items-center gap-3">
-        <Link to="/" className="text-xs text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+      <header className="bg-white border-b border-[#e8e3dc] px-3 sm:px-5 py-2 sm:py-3 flex items-center gap-2 sm:gap-3">
+        <Link to="/" className="text-xs text-indigo-600 hover:text-indigo-800 flex items-center gap-1 shrink-0">
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           返回
         </Link>
         <div className="h-4 w-px bg-gray-200" />
-        <h1 className="text-sm font-bold text-gray-800">品牌色卡浏览</h1>
+        <h1 className="text-sm font-bold text-gray-800 truncate">品牌色卡浏览</h1>
       </header>
 
-      <div className="flex-1 p-4 overflow-y-auto">
-        <div className="flex flex-wrap gap-1.5 mb-3">
+      <div className="flex-1 p-3 sm:p-4 overflow-y-auto">
+        {/* 品牌切换：移动端横滚 */}
+        <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1 scrollbar-none">
           {BRANDS.map((brand) => (
             <button key={brand.id} onClick={() => { setSelectedBrand(brand.id); setSearchText(''); setCategoryFilter(''); }}
-              className={`px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${selectedBrand === brand.id ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'}`}
+              className={`shrink-0 px-2.5 sm:px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${
+                selectedBrand === brand.id
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+              }`}
             >{brand.name} <span className="opacity-60">({brand.colorCount})</span></button>
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-1 mb-3">
+        {/* 颜色分类 */}
+        <div className="flex gap-1 mb-3 overflow-x-auto pb-1 scrollbar-none">
           {categories.map((cat) => (
             <button key={cat || 'all'} onClick={() => setCategoryFilter(cat)}
-              className={`px-2 py-1 text-[10px] rounded-lg transition-colors ${categoryFilter === cat ? 'bg-gray-700 text-white' : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'}`}
+              className={`shrink-0 px-2 py-1 text-[10px] rounded-lg transition-colors ${
+                categoryFilter === cat ? 'bg-gray-700 text-white' : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'
+              }`}
             >{cat || '全部'}</button>
           ))}
         </div>
 
         <input type="text" value={searchText} onChange={(e) => { setSearchText(e.target.value); setCategoryFilter(''); }}
-          placeholder="搜索色号或颜色名称..."
+          placeholder="搜索色号..."
           className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg mb-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent bg-white"
         />
 
         {filtered.length > 0 ? (
           <>
-            <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2">
+            <div className="grid grid-cols-5 xs:grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 sm:gap-2">
               {filtered.map((color: any) => (
                 <div key={color.code}
                   onClick={() => setDetailColor(color)}
-                  className="bg-white rounded-lg border border-gray-100 p-2 text-center hover:shadow-md hover:border-gray-200 transition-all cursor-pointer"
+                  className="bg-white rounded-lg border border-gray-100 p-1.5 sm:p-2 text-center hover:shadow-md hover:border-gray-200 transition-all cursor-pointer"
                 >
-                  <div className="w-full aspect-square rounded-md border border-gray-50 mb-1.5" style={{ backgroundColor: color.hex }} />
-                  <p className="text-[10px] font-mono font-semibold text-gray-700">{color.code}</p>
+                  <div className="w-full aspect-square rounded-md border border-gray-50 mb-1 sm:mb-1.5" style={{ backgroundColor: color.hex }} />
+                  <p className="text-[9px] sm:text-[10px] font-mono font-semibold text-gray-700 truncate">{color.code}</p>
                 </div>
               ))}
             </div>
-            <p className="text-xs text-gray-400 mt-3">共 {filtered.length} 种颜色 · 点击色块查看详情</p>
+            <p className="text-[10px] sm:text-xs text-gray-400 mt-3">共 {filtered.length} 种颜色 · 点击色块查看详情</p>
           </>
         ) : (
-          <p className="text-center text-gray-400 py-12">
+          <p className="text-center text-gray-400 py-12 text-sm">
             {brandColors.length === 0 ? '该品牌色卡数据正在收集中...' : '未找到匹配的颜色'}
           </p>
         )}
