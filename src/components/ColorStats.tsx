@@ -14,7 +14,7 @@ export function ColorStats() {
   const handleCopyList = async () => {
     if (!usedColors) return;
     const text = usedColors
-      .map((item) => `${item.color.code} ${item.color.name_cn}(${item.color.name_en}) ${item.count}颗`)
+      .map((item) => `${item.color.code} ${item.color.name_cn ?? item.color.code}(${item.color.name_en ?? item.color.code}) ${item.count}颗`)
       .join('\n');
     try {
       await navigator.clipboard.writeText(`颜色清单（共${totalPixels}颗，${usedColors.length}种颜色）：\n${text}`);
@@ -68,7 +68,7 @@ export function ColorStats() {
             <div
               key={item.color.code}
               className="group flex items-center gap-2 px-2 py-1.5 rounded hover:bg-gray-50 text-sm"
-              title={`${item.color.code} ${item.color.name_cn} (${item.color.name_en})\nHEX: ${item.color.hex}\n${item.count}颗 (${percent}%)`}
+              title={`${item.color.code} ${item.color.name_cn ?? item.color.code} (${item.color.name_en ?? item.color.code})\nHEX: ${item.color.hex}\n${item.count}颗 (${percent}%)`}
             >
               {/* 色块 */}
               <div
@@ -89,7 +89,7 @@ export function ColorStats() {
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-gray-700 truncate">
                   <span className="font-mono font-medium">{item.color.code}</span>{' '}
-                  <span className="text-gray-400">{item.color.name_cn}</span>
+                  <span className="text-gray-400">{item.color.name_cn ?? item.color.code}</span>
                 </p>
               </div>
 

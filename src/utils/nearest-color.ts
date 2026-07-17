@@ -71,7 +71,7 @@ export class ColorKdTree {
     let bestNode = this.root;
     let bestDist = Infinity;
 
-    this.search(this.root, targetLab, 0);
+    search(this.root, targetLab, 0);
 
     function search(node: KdNode | null, target: LabColor, depth: number): void {
       if (!node) return;

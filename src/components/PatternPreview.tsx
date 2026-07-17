@@ -273,7 +273,7 @@ export function PatternPreview() {
             }}
           >
             <p className="font-mono font-bold">{tooltip.color.code}</p>
-            <p className="text-gray-300">{tooltip.color.name_cn}</p>
+            <p className="text-gray-300">{tooltip.color.name_cn ?? tooltip.color.code}</p>
             <p className="text-gray-400 text-[10px]">{tooltip.color.hex}</p>
           </div>
         )}

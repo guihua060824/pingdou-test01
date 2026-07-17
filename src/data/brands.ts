@@ -11,6 +11,10 @@ export interface BrandInfo {
 export interface BeadColor {
   code: string;
   hex: string;
+  /** 中文名称（可选，部分数据源有） */
+  name_cn?: string;
+  /** 英文名称（可选） */
+  name_en?: string;
 }
 
 /**
