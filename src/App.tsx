@@ -16,7 +16,7 @@ import { getBrandColors } from './data/index';
 
 function BeadIcon() {
   return (
-    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none">
+    <svg className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none">
       <circle cx="7" cy="7" r="3" fill="#6366f1" />
       <circle cx="17" cy="7" r="3" fill="#818cf8" />
       <circle cx="7" cy="17" r="3" fill="#818cf8" />
@@ -29,7 +29,7 @@ function BeadIcon() {
 function ShortcutHint({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl p-6 w-80" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-xl shadow-2xl p-6 w-80 mx-3" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-sm font-bold text-gray-800 mb-3">键盘快捷键</h3>
         <div className="space-y-2 text-xs">
           <div className="flex justify-between"><span className="text-gray-500">生成图纸</span><kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-gray-600 font-mono">Ctrl + Enter</kbd></div>
@@ -56,7 +56,7 @@ function HomePage() {
   const [exportFormat, setExportFormat] = useState<'png' | 'pdf' | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /** 移动端：当前展开的面板，null 表示收起 */
+  /** 移动端面板控制 */
   const [mobilePanel, setMobilePanel] = useState<'params' | 'colors' | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -113,40 +113,35 @@ function HomePage() {
   const brandInfo = BRANDS.find((b) => b.id === selectedBrand);
   const hasResult = !!pixelColors;
 
-  const toggleMobilePanel = (panel: 'params' | 'colors') => {
-    setMobilePanel(mobilePanel === panel ? null : panel);
-  };
-
   return (
     <div className="h-full flex flex-col bg-[#f8f6f3]">
-      {/* ===== 顶部导航栏 ===== */}
-      <header className="bg-white border-b border-[#e8e3dc] px-3 sm:px-5 py-2 sm:py-3 flex items-center gap-2 sm:gap-3 select-none">
+      {/* 顶部导航栏 */}
+      <header className="bg-white border-b border-[#e8e3dc] px-2 sm:px-5 py-2 sm:py-3 flex items-center gap-1.5 sm:gap-3 select-none shrink-0">
         <BeadIcon />
-        <h1 className="text-[13px] sm:text-[15px] font-bold text-gray-800 tracking-tight">拼豆图纸生成器</h1>
+        <h1 className="text-[13px] sm:text-[15px] font-bold text-gray-800 tracking-tight truncate">拼豆图纸生成器</h1>
         <div className="h-4 w-px bg-gray-200 hidden sm:block" />
-        <span className="text-[11px] text-gray-400 hidden sm:inline">Image to Fuse Beads Pattern</span>
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          {/* 桌面端：实时预览 */}
+        <span className="text-[11px] text-gray-400 hidden sm:inline truncate">Image to Fuse Beads Pattern</span>
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-3 shrink-0">
           <label className="hidden sm:flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" checked={autoPreview}
               onChange={(e) => setAutoPreview(e.target.checked)}
               className="w-3.5 h-3.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
             <span className="text-[11px] text-gray-500">实时预览</span>
           </label>
-          {/* 移动端：面板切换按钮 */}
+          {/* 移动端面板切换按钮 */}
           <div className="flex sm:hidden items-center gap-1">
-            <button onClick={() => toggleMobilePanel('params')}
+            <button onClick={() => setMobilePanel(mobilePanel === 'params' ? null : 'params')}
               className={`px-2.5 py-1.5 text-[11px] rounded-lg font-medium transition-colors ${
                 mobilePanel === 'params' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >参数</button>
-            <button onClick={() => toggleMobilePanel('colors')}
+            <button onClick={() => setMobilePanel(mobilePanel === 'colors' ? null : 'colors')}
               className={`px-2.5 py-1.5 text-[11px] rounded-lg font-medium transition-colors ${
                 mobilePanel === 'colors' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >统计</button>
           </div>
-          <button onClick={() => setShowShortcuts(true)} className="text-[11px] text-gray-400 hover:text-gray-600">
+          <button onClick={() => setShowShortcuts(true)} className="text-[11px] text-gray-400 hover:text-gray-600 p-1">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -157,11 +152,13 @@ function HomePage() {
 
       <BrandTabs />
 
+      {/* Toast 通知 */}
       {toast && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-gray-800 text-white text-xs rounded-lg shadow-lg">{toast}</div>
       )}
       {showShortcuts && <ShortcutHint onClose={() => setShowShortcuts(false)} />}
 
+      {/* 导出弹窗 */}
       {exportFormat && (
         <ExportDialog
           defaultFormat={exportFormat}
@@ -170,39 +167,80 @@ function HomePage() {
         />
       )}
 
-      {/* ===== 主内容区 ===== */}
+      {/* 移动端：参数面板覆盖层 */}
+      {mobilePanel === 'params' && (
+        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMobilePanel(null)}>
+          <div className="absolute inset-0 bg-black/20" />
+          <div className="absolute left-0 top-0 bottom-0 w-[85vw] max-w-sm bg-[#f8f6f3] shadow-xl overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 bg-[#f8f6f3] z-10 flex items-center justify-between px-4 py-3 border-b border-[#e8e3dc]">
+              <h2 className="text-sm font-semibold text-gray-700">参数设置</h2>
+              <button onClick={() => setMobilePanel(null)} className="text-gray-400 hover:text-gray-600 p-1">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4 space-y-4">
+              <div className="bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-[#f0ece6]">
+                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">图片</h3>
+                </div>
+                <div className="p-3"><ImageUploader /></div>
+              </div>
+              <div className="bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-[#f0ece6]">
+                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">参数</h3>
+                </div>
+                <div className="p-3"><ParameterPanel /></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 移动端：颜色统计覆盖层 */}
+      {mobilePanel === 'colors' && (
+        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMobilePanel(null)}>
+          <div className="absolute inset-0 bg-black/20" />
+          <div className="absolute right-0 top-0 bottom-0 w-[85vw] max-w-sm bg-[#f8f6f3] shadow-xl overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 bg-[#f8f6f3] z-10 flex items-center justify-between px-4 py-3 border-b border-[#e8e3dc]">
+              <h2 className="text-sm font-semibold text-gray-700">颜色统计</h2>
+              <button onClick={() => setMobilePanel(null)} className="text-gray-400 hover:text-gray-600 p-1">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4 h-[calc(100%-60px)]">
+              <ColorStats />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 主内容区 */}
       <div className="flex-1 flex gap-3 p-3 overflow-hidden min-h-0">
-        {/* 左侧面板：桌面端始终显示，移动端作为抽屉 */}
-        <div className={`
-          w-64 flex-shrink-0 space-y-3 overflow-y-auto
-          max-md:fixed max-md:left-3 max-md:top-20 max-md:bottom-20 max-md:z-30
-          max-md:w-[calc(100%-1.5rem)] max-md:transition-transform max-md:duration-300
-          ${mobilePanel === 'params' ? 'max-md:translate-x-0' : 'max-md:-translate-x-[calc(100%+2rem)]'}
-          max-md:bg-[#f8f6f3] max-md:rounded-xl max-md:shadow-xl max-md:border max-md:border-[#e8e3dc]
-          max-md:p-3
-          hidden md:block
-        `}>
-          {/* 移动端遮罩 */}
-          {mobilePanel === 'params' && (
-            <div className="md:hidden fixed inset-0 -z-10" onClick={() => setMobilePanel(null)} />
-          )}
+        {/* 桌面端：左侧面板 */}
+        <div className="hidden md:block w-64 flex-shrink-0 space-y-3 overflow-y-auto">
           <div className="bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#f0ece6]">
+            <div className="px-4 py-2.5 border-b border-[#f0ece6]">
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">图片</h2>
-              <button className="md:hidden text-xs text-gray-400" onClick={() => setMobilePanel(null)}>✕</button>
             </div>
             <div className="p-3"><ImageUploader /></div>
           </div>
           <div className="bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#f0ece6]">
+            <div className="px-4 py-2.5 border-b border-[#f0ece6]">
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">参数</h2>
-              <button className="md:hidden text-xs text-gray-400" onClick={() => setMobilePanel(null)}>✕</button>
             </div>
             <div className="p-3"><ParameterPanel /></div>
           </div>
         </div>
 
-        {/* 中间：预览区域 */}
+        {/* 预览区域 */}
         <div className="flex-1 bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden flex flex-col min-w-0">
           <div className="px-4 py-2.5 border-b border-[#f0ece6] flex items-center gap-2">
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">图纸预览</h2>
@@ -213,30 +251,17 @@ function HomePage() {
           <div className="flex-1 p-2 sm:p-3 min-h-0"><PatternPreview /></div>
         </div>
 
-        {/* 右侧面板：颜色统计 */}
-        <div className={`
-          w-56 flex-shrink-0 bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden flex flex-col
-          max-md:fixed max-md:right-3 max-md:top-20 max-md:bottom-20 max-md:z-30
-          max-md:w-[calc(100%-1.5rem)] max-md:transition-transform max-md:duration-300
-          ${mobilePanel === 'colors' ? 'max-md:translate-x-0' : 'max-md:translate-x-[calc(100%+2rem)]'}
-          max-md:bg-[#f8f6f3] max-md:rounded-xl max-md:shadow-xl max-md:border max-md:border-[#e8e3dc]
-          max-md:p-3
-          hidden md:flex
-        `}>
-          {/* 移动端遮罩 */}
-          {mobilePanel === 'colors' && (
-            <div className="md:hidden fixed inset-0 -z-10" onClick={() => setMobilePanel(null)} />
-          )}
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#f0ece6]">
+        {/* 桌面端：右侧面板 */}
+        <div className="hidden md:flex w-56 flex-shrink-0 bg-white rounded-xl border border-[#e8e3dc] shadow-sm overflow-hidden flex flex-col">
+          <div className="px-4 py-2.5 border-b border-[#f0ece6]">
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">颜色统计</h2>
-            <button className="md:hidden text-xs text-gray-400" onClick={() => setMobilePanel(null)}>✕</button>
           </div>
           <div className="flex-1 p-3 min-h-0"><ColorStats /></div>
         </div>
       </div>
 
-      {/* ===== 底部操作栏 ===== */}
-      <footer className="bg-white border-t border-[#e8e3dc] px-3 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-2">
+      {/* 底部操作栏 */}
+      <footer className="bg-white border-t border-[#e8e3dc] px-3 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span className="text-[11px] text-gray-400 mr-auto truncate max-sm:text-[10px]">
           {brandInfo?.name || selectedBrand} · {brandInfo?.colorCount || 0}色
         </span>
@@ -328,7 +353,7 @@ function ColorChartPage() {
 
   return (
     <div className="h-full flex flex-col bg-[#f8f6f3]">
-      <header className="bg-white border-b border-[#e8e3dc] px-3 sm:px-5 py-2 sm:py-3 flex items-center gap-2 sm:gap-3">
+      <header className="bg-white border-b border-[#e8e3dc] px-3 sm:px-5 py-2 sm:py-3 flex items-center gap-2 sm:gap-3 shrink-0">
         <Link to="/" className="text-xs text-indigo-600 hover:text-indigo-800 flex items-center gap-1 shrink-0">
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           返回
