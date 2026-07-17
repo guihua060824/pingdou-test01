@@ -4,10 +4,44 @@
 
 import { usePatternStore } from '../stores/patternStore';
 
+/** 方形预设列表 */
+const SQUARE_PRESETS = [
+  8, 10, 12, 15, 16, 20, 24, 29, 30, 32, 40, 48, 52, 64, 80, 96
+];
+
+/** 长方形预设列表 */
+const RECT_PRESETS: { label: string; w: number; h: number }[] = [
+  { label: '10×20', w: 10, h: 20 },
+  { label: '15×29', w: 15, h: 29 },
+  { label: '20×40', w: 20, h: 40 },
+  { label: '29×58', w: 29, h: 58 },
+  { label: '30×60', w: 30, h: 60 },
+  { label: '32×64', w: 32, h: 64 },
+  { label: '40×80', w: 40, h: 80 },
+];
+
 export function ParameterPanel() {
   const params = usePatternStore((s) => s.params);
   const updateParams = usePatternStore((s) => s.updateParams);
   const uploadedImage = usePatternStore((s) => s.uploadedImage);
+
+  /** 当前是否匹配某个方形预设 */
+  const isSquarePreset = params.width === params.height && SQUARE_PRESETS.includes(params.width);
+
+  /** 当前是否匹配某个长方形预设 */
+  const matchedRect = RECT_PRESETS.find((p) => p.w === params.width && p.h === params.height);
+
+  /** 选择方形预设 */
+  const handleSquareSelect = (size: string) => {
+    const v = parseInt(size, 10);
+    if (!isNaN(v)) updateParams({ width: v, height: v });
+  };
+
+  /** 选择长方形预设 */
+  const handleRectSelect = (label: string) => {
+    const p = RECT_PRESETS.find((r) => r.label === label);
+    if (p) updateParams({ width: p.w, height: p.h });
+  };
 
   return (
     <div className="space-y-4">
@@ -16,7 +50,9 @@ export function ParameterPanel() {
         <label className="block text-sm font-medium text-gray-700 mb-1">
           画布尺寸（颗数）
         </label>
-        <div className="flex items-center gap-2">
+
+        {/* 手动输入宽高 */}
+        <div className="flex items-center gap-2 mb-2">
           <div className="flex-1">
             <input
               type="number"
@@ -45,24 +81,38 @@ export function ParameterPanel() {
             />
           </div>
         </div>
-        <div className="flex justify-between mt-1">
-          <span className="text-xs text-gray-400">总颗数: {params.width * params.height}</span>
-          <div className="flex gap-1">
-            {[29, 48, 58, 80].map((s) => (
-              <button
-                key={s}
-                onClick={() => updateParams({ width: s, height: s })}
-                className={`px-1.5 py-0.5 text-xs rounded ${
-                  params.width === s && params.height === s
-                    ? 'bg-indigo-100 text-indigo-700'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                }`}
-              >
-                {s}×{s}
-              </button>
+
+        {/* 方形预设下拉 */}
+        <div className="mb-2">
+          <label className="text-[11px] text-gray-400 mb-1 block">方形预设</label>
+          <select
+            value={isSquarePreset ? String(params.width) : ''}
+            onChange={(e) => handleSquareSelect(e.target.value)}
+            className="w-full px-2 py-1 text-sm border border-gray-300 rounded"
+          >
+            <option value="">— 选择方形尺寸 —</option>
+            {SQUARE_PRESETS.map((s) => (
+              <option key={s} value={s}>{s}×{s}</option>
             ))}
-          </div>
+          </select>
         </div>
+
+        {/* 长方形预设下拉 */}
+        <div className="mb-1">
+          <label className="text-[11px] text-gray-400 mb-1 block">长方形预设</label>
+          <select
+            value={matchedRect ? matchedRect.label : ''}
+            onChange={(e) => handleRectSelect(e.target.value)}
+            className="w-full px-2 py-1 text-sm border border-gray-300 rounded"
+          >
+            <option value="">— 选择长方形尺寸 —</option>
+            {RECT_PRESETS.map((p) => (
+              <option key={p.label} value={p.label}>{p.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <p className="text-xs text-gray-400">总颗数: {params.width * params.height}</p>
       </div>
 
       {/* 颜色数量限制 */}
@@ -84,8 +134,6 @@ export function ParameterPanel() {
         </select>
       </div>
 
-      {/* 像素化算法 */}
-
       {/* 量化方法 */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -100,6 +148,8 @@ export function ParameterPanel() {
           <option value="k-means">K-Means 聚类（更准确）</option>
         </select>
       </div>
+
+      {/* 像素化算法 */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
           像素化算法
@@ -117,13 +167,11 @@ export function ParameterPanel() {
 
       {/* 背景色 */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          背景色
-        </label>
-          <div className="flex items-center gap-2">
+        <label className="block text-sm font-medium text-gray-700 mb-1">背景色</label>
+        <div className="flex items-center gap-2">
           <input
             type="color"
-            value={params.backgroundColor}
+            value={params.backgroundColor === 'transparent' ? '#FFFFFF' : params.backgroundColor}
             onChange={(e) => updateParams({ backgroundColor: e.target.value })}
             className="w-9 h-9 p-0.5 border border-gray-300 rounded cursor-pointer"
           />
@@ -142,10 +190,10 @@ export function ParameterPanel() {
             <input
               type="radio"
               name="bgType"
-              checked={params.backgroundColor !== '#FFFFFF' && params.backgroundColor !== 'transparent'}
+              checked={params.backgroundColor === '#E5E7EB'}
               onChange={() => updateParams({ backgroundColor: '#E5E7EB' })}
             />
-            <span className="text-xs text-gray-500">其他</span>
+            <span className="text-xs text-gray-500">其它</span>
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
@@ -155,7 +203,7 @@ export function ParameterPanel() {
               onChange={() => updateParams({ backgroundColor: 'transparent' })}
               className="w-3 h-3"
             />
-            <span className="text-xs text-gray-500">其他</span>
+            <span className="text-xs text-gray-500">透明</span>
           </label>
         </div>
       </div>
